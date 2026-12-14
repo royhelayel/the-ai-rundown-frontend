@@ -10,6 +10,7 @@ import useStoryAnimations from '../hooks/useStoryAnimations';
 import useDailyMotion from '../hooks/useDailyMotion';
 import RemoteRemotion from './RemoteRemotion';
 import IllustratedNews from './IllustratedNews';
+import { illustrationReady } from '../lib/illustrationPreload';
 import useAnimationPreference from '../hooks/useAnimationPreference';
 import useIllustrationSelection from '../hooks/useIllustrationSelection';
 import { StatusBadge } from './StoryBits';
@@ -54,7 +55,9 @@ const AnimatedRecap = forwardRef(function AnimatedRecap({ text, sourcesMap, allS
   const [readerIndex, setReaderIndex] = useState(() => scenePosition(buildRecapScenes(text, sourcesMap), progress, charOffset)?.scene.index || 0);
   const [overflow, setOverflow] = useState(false);
   const [failedFrame,setFailedFrame]=useState(null);
+  const [readyFrame,setReadyFrame]=useState(null);
   const frameUnavailable=useCallback(id=>setFailedFrame(id),[]);
+  const frameReady=useCallback(id=>setReadyFrame(id),[]);
   const readerMoved = useRef(false);
   const readerEntry = useRef(readerEntryDirection);
   const readerMotion = useRef({ timer:null, busy:false });
@@ -92,10 +95,12 @@ const AnimatedRecap = forwardRef(function AnimatedRecap({ text, sourcesMap, allS
   const plan = !native && drawing?.plan && safeGeneratedAnimation(drawing.plan,scene.text) ? drawing.plan : null;
   const visual = useIllustrationSelection(scene?.text, { native, plan }, playbackActive, reading);
   const hasIllustration = !!(visual.native || visual.plan) && !(['remotion','illustration'].includes(visual.native?.type)&&failedFrame===visual.native.id);
-  const compact = animations && !reading && !hasIllustration;
+  const imagePending = hasIllustration && visual.native?.type==='illustration' && readyFrame!==visual.native.id && !illustrationReady(visual.native.id);
+  const visibleIllustration = hasIllustration && !imagePending;
+  const compact = animations && !reading && !visibleIllustration;
   useLayoutEffect(() => {
-    onPresentationChange?.({ text, compact, storyLed: !reading && animations && ['story-led','staged','remotion','illustration'].includes(visual.native?.type) });
-  }, [text, compact, reading, animations, visual.native?.type, onPresentationChange]);
+    onPresentationChange?.({ text, compact, storyLed: !reading && animations && visibleIllustration && ['story-led','staged','remotion','illustration'].includes(visual.native?.type) });
+  }, [text, compact, reading, animations, visibleIllustration, visual.native?.type, onPresentationChange]);
   const nextAvailable = currentIndex < scenes.length - 1 || canNext;
   const prevAvailable = currentIndex > 0 || canPrev;
   const resetReaderDrag = () => {
@@ -193,17 +198,17 @@ const AnimatedRecap = forwardRef(function AnimatedRecap({ text, sourcesMap, allS
       </div>);
   const animatedBody = <>
       <h1 className="rn-animated-recap-title" dir="auto">{scene.illustration.title || scene.displayHeadline}</h1>
-      {hasIllustration && <div className="rn-animated-recap-stage" data-scene={visual.plan ? 'generated' : visual.native.type}>
+      {hasIllustration && <div className="rn-animated-recap-stage" data-scene={visual.plan ? 'generated' : visual.native.type} style={imagePending?{display:'none'}:undefined}>
         {visual.plan ? <GeneratedStoryAnimation plan={visual.plan} text={scene.text} phase={position.phase} motion={!reduced} />
-          : visual.native.type === 'illustration' ? <IllustratedNews artifact={visual.native} phase={position.phase} reduced={reduced} onUnavailable={frameUnavailable} />
+          : visual.native.type === 'illustration' ? <IllustratedNews artifact={visual.native} phase={position.phase} reduced={reduced} onUnavailable={frameUnavailable} onReady={frameReady} />
           : visual.native.type === 'remotion' ? <RemoteRemotion artifact={visual.native} phase={position.phase} reduced={reduced} visible={visible} onUnavailable={frameUnavailable} />
           : visual.native.type === 'staged' ? <StagedAnimation illustration={visual.native} phase={position.phase} reduced={reduced} />
           : visual.native.type === 'story-led' ? <StoryLedAnimation illustration={visual.native} phase={position.phase} reduced={reduced} />
           : <RecapIllustration illustration={visual.native} phase={position.phase} animate={!reduced} />}
       </div>}
-      <div key={position.caption} className="rn-animated-recap-caption" dir="auto">{editorial ? <NarratedCaption text={position.caption} progress={position.captionProgress}/> : <p>{position.caption}</p>}</div>
+      <div key={visibleIllustration?position.caption:scene.text} className="rn-animated-recap-caption" dir="auto">{editorial ? (!visibleIllustration ? <p>{scene.text}</p> : <NarratedCaption text={position.caption} progress={position.captionProgress}/>) : <p>{position.caption}</p>}</div>
     </>;
-  return <div className="rn-animated-recap" data-animation={moving ? 'on' : 'off'} data-reading={reading} data-presentation={compact ? 'text' : 'standard'} data-story-led={animations && !reading && ['story-led','staged','remotion','illustration'].includes(visual.native?.type)}>
+  return <div className="rn-animated-recap" data-animation={moving ? 'on' : 'off'} data-reading={reading} data-presentation={compact ? 'text' : 'standard'} data-story-led={animations && !reading && visibleIllustration && ['story-led','staged','remotion','illustration'].includes(visual.native?.type)}>
     {!editorial && <div className="rn-animated-recap-top"><div className="rn-animated-recap-topic"><span className="rn-animated-recap-category">{CATEGORY_SHORT[category] || category}</span><StatusBadge read={read} isNew={actions.some(a => a.isNew)} compact={editorial} /></div>
       <div className="rn-brief-actions">
         {onChangeReading && <button className="rn-btn rn-brief-mode" type="button" onClick={changeReading}>

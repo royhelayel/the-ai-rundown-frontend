@@ -450,3 +450,8 @@ by text across the player/card and never generates artwork. Signed media URLs ar
 only for this project's approved paper-v1/ images, with the backend route as fallback.
 The December14 trial has53 unavailable artworks (withheld/budget/failed); loading fixes
 must not enable paid generation or show rejected candidates to fill those gaps.
+Illustration readiness controls layout: keep the full readable story while its image
+is pending or failed, and reserve the stage only when decoded/preloaded or onLoad ready.
+A refreshed signed URL reuses the immutable artwork's existing cached URL. Caption wrapping
+balances short final lines so a place name is not stranded. Regression tests cover slow
+loads, failures, signed-URL refresh and the Manchester caption tail.

@@ -14,3 +14,9 @@ test('narrow captions preserve long words and refit into fewer lines when widene
  expect(captionLines(text,8,s=>s.length).join(' ')).toBe(text);
  expect(captionLines(text,100,s=>s.length)).toEqual([text]);
 });
+test('the final place name stays with preceding words without losing or reordering text',()=>{
+ const text='Britain hosts the G20 next year in Manchester.';
+ const lines=captionLines(text,36,s=>s.length);
+ expect(lines.at(-1)).toBe('year in Manchester.');expect(lines.join(' ')).toBe(text);
+ expect(lines.every(line=>line.length<=36)).toBe(true);
+});

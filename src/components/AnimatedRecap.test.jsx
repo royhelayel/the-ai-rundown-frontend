@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import AnimatedRecap from './AnimatedRecap';
 import { setAnimationPreference } from '../hooks/useAnimationPreference';
 import { clearStoryAnimationCache } from '../hooks/useStoryAnimations';
+import { clearDailyMotionCache } from '../hooks/useDailyMotion';
 import edition from './__fixtures__/editorial-drawings.json';
 import approvedStories from './storyLed/approvedStories.json';
 
@@ -10,6 +11,29 @@ const sources = [{ text: 'Company A has made an announcement.', stories: [{ head
   { text: 'Company B says the plan is not final.', stories: [{ headline: 'B says plan is not final', sources: [{ outlet: 'Outlet B', url: 'https://b.example' }] }] }];
 const props = { text, sourcesMap: sources, category: 'Technology', progress: 0, playing: false, duration: 30, speed: 1 };
 beforeEach(() => { localStorage.clear(); clearStoryAnimationCache(); global.fetch = jest.fn(() => new Promise(()=>{})); });
+
+test('an unavailable illustration shows the whole story instead of one final caption and an empty card',()=>{
+ const full='Burnham said he would confront Putin at the summit. Britain will host the next summit in Manchester.';
+ const {container}=render(<AnimatedRecap text={full} sourcesMap={[{text:full,stories:[{headline:'Summit plans'}]}]} category="Politics" day="2026-12-14" editorial progress={.99}/>);
+ expect(container.querySelector('.rn-animated-recap')).toHaveAttribute('data-presentation','text');
+ expect(container.querySelector('.rn-animated-recap-caption')).toHaveTextContent(full);
+ expect(container.querySelector('.rn-listen-caption-line')).toBeNull();
+});
+test('slow and failed images keep readable text; the illustration gets space only after load',async()=>{
+ clearDailyMotionCache();const full='Officials proposed an agreement. The proposal is not final.';
+ const art={type:'illustration',policy:'world-three-families-v2',id:'e'.repeat(64),from:0,to:1,regions:[{top:0,bottom:1,at:0}]};
+ fetch.mockImplementation(async url=>({ok:true,json:async()=>({version:1,entries:url.includes('/daily-motion/')?[{text:full,status:'ready',artifact:art}]:[]})}));
+ const {container}=render(<AnimatedRecap text={full} sourcesMap={[{text:full,stories:[{headline:'Agreement proposed'}]}]} category="Politics" day="2026-12-14" editorial progress={.99}/>);
+ await waitFor(()=>expect(container.querySelector('.rn-illustrated-news img')).not.toBeNull());
+ expect(container.querySelector('.rn-animated-recap-stage')).toHaveStyle({display:'none'});
+ expect(container.querySelector('.rn-animated-recap-caption')).toHaveTextContent(full);
+ fireEvent.load(container.querySelector('.rn-illustrated-news img'));
+ expect(container.querySelector('.rn-animated-recap')).toHaveAttribute('data-presentation','standard');
+ expect(container.querySelector('.rn-animated-recap-stage').style.display).toBe('');
+ fireEvent.error(container.querySelector('.rn-illustrated-news img'));
+ expect(container.querySelector('.rn-animated-recap-stage')).toBeNull();
+ expect(container.querySelector('.rn-animated-recap-caption')).toHaveTextContent(full);
+});
 
 test('approved story-led scenes keep source access and bypass the generic drawing lookup',()=>{
  const row=approvedStories.find(s=>s.story==='devices'),open=jest.fn();

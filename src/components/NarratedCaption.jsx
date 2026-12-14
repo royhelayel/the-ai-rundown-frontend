@@ -10,6 +10,12 @@ export function captionLines(text, width, measure) {
   else line = next;
  }
  if (line) lines.push(line);
+ // Keep a short tail such as “Manchester.” with a few preceding words, rather
+ // than leaving the final caption as a single stranded word.
+ if(lines.length>1){const last=lines[lines.length-1].split(' '),previous=lines[lines.length-2].split(' ');
+  while(last.length<3&&previous.length>1&&measure(`${previous[previous.length-1]} ${last.join(' ')}`)<=width)last.unshift(previous.pop());
+  lines[lines.length-2]=previous.join(' ');lines[lines.length-1]=last.join(' ');
+ }
  return lines;
 }
 export function currentCaptionLine(lines, progress) {

@@ -4,6 +4,7 @@ import { HOME_TYPE } from './homeTypography';
 import { stagedFor } from '../lib/stagedAnimations';
 import { storyLedFor } from '../lib/storyLedAnimations';
 import useAnimationPreference from '../hooks/useAnimationPreference';
+import useDailyMotion from '../hooks/useDailyMotion';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, X, Repeat, Repeat1, Play, Pause, Rewind, FastForward, SkipBack, SkipForward, Loader, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { colors, CATEGORY_COLORS, CATEGORY_IMAGES, CATEGORY_SHORT, UI_TRIAL,
@@ -292,6 +293,14 @@ export default function FullPlayer({
   const headline = story?.headline || '';
   const isRecap  = !!story?._isBriefing && !story?._quickRecap;
   const excerpt  = storyParagraph(story);
+  // Resolve the topic's manifests once, then decode the current and next five
+  // illustrations while the user is still on the current story.
+  useDailyMotion((stories || []).map(storyParagraph), {
+    category, day: selectedDay, language: newsLanguage,
+    enabled: visible && !readOnly && animationsEnabled && !recapView && ['Daily','Headlines'].includes(recapPeriod),
+    preloadTexts: [excerpt, ...(stories || []).slice(storyIndex + 1, storyIndex + 6).map(storyParagraph),
+      ...(stories || []).slice(Math.max(0, storyIndex - 1), storyIndex).map(storyParagraph)],
+  });
   const outlets  = (story?.storySources || []).filter(so => so.outlet);
 
   // bg color as rgb for gradient stop
@@ -1005,7 +1014,7 @@ export default function FullPlayer({
         ...(unified ? { background: 'var(--rn-story-paper)', borderRadius: 24, overflow: 'hidden', padding: '18px 18px 8px', flex: '1 1 0', minHeight: 260, maxHeight: 'none', '--card-ink': 'var(--ink)', '--card-body': 'var(--ink)', '--card-sub': 'var(--sub)', '--card-line': 'var(--line)' } : {}),
         touchAction:swipeAudio?'pan-y pinch-zoom':undefined,animation:!readOnly&&enterRef.current?`rn-enter-${enterRef.current} .24s ease-out backwards`:'none' }}>
       {unifiedText ? <AnimatedRecap editorial={unified} readerEntryDirection={enterRef.current === 'next' ? 1 : enterRef.current === 'prev' ? -1 : 0} ref={readerRef} key={`${category}|${recapPeriod}|${selectedDay}|${unifiedText}`}
-        upcomingTexts={recapView ? [] : (stories || []).slice(storyIndex + 1, storyIndex + 2).map(storyParagraph)}
+        upcomingTexts={recapView ? [] : (stories || []).slice(storyIndex + 1, storyIndex + 6).map(storyParagraph)}
         text={unifiedText} sourcesMap={recapView ? recapAttributions : fullStoryMap} allSources={recapView || story?._quickRecap ? recapSources : fullStoryMap[0].stories}
         category={category} day={selectedDay} language={newsLanguage} dailyMotion={['Daily','Headlines'].includes(recapPeriod)} progress={pct} charOffset={narrationCharOffset} duration={narrationDuration || totalSec} speed={playbackSpeed || 1}
         playing={!readOnly && isNarrating && playingThis && !isPaused && !isLoading && narrationCharOffset !== -2}

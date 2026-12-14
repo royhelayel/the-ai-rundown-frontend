@@ -76,7 +76,7 @@ const AnimatedRecap = forwardRef(function AnimatedRecap({ text, sourcesMap, allS
   const scenes = useMemo(() => buildRecapScenes(text, sourcesMap), [text, sourcesMap]);
   const position = scenePosition(scenes, visualProgress, charOffset);
   const audioIndex = position?.scene.index || 0;
-  const dailyFor=useDailyMotion([...scenes.slice(audioIndex,audioIndex+2).map(s=>s.text),...upcomingTexts],{category,day,language,enabled:dailyMotion&&animations&&!reading&&visible});
+  const dailyFor=useDailyMotion([...scenes.slice(audioIndex,audioIndex+5).map(s=>s.text),...upcomingTexts],{category,day,language,enabled:dailyMotion&&animations&&!reading&&visible});
   const animationFor = useStoryAnimations(scenes.slice(audioIndex,audioIndex+2).filter(s=>!hasExplainerMotion(s.illustration)).map(s=>s.text),animations && !reading && visible);
   // Enter reading exactly at the narrated update. Further reading is independent of
   // the paused audio cursor; returning without a swipe resumes the exact audio position.

@@ -443,3 +443,10 @@ keyboard arrows and horizontal trackpad input follow this axis. Vertical input
 no longer changes reading stories. Editorial progress pills sit above the headline
 in both modes, using a wider active pill. Listen story pills select the external
 story through existing playback navigation; period-recap pills are indicators.
+
+Illustration loading: FullPlayer resolves up to16 topic manifests in advance and decodes
+current + five upcoming + previous artwork. useDailyMotion shares overlapping requests
+by text across the player/card and never generates artwork. Signed media URLs are accepted
+only for this project's approved paper-v1/ images, with the backend route as fallback.
+The December14 trial has53 unavailable artworks (withheld/budget/failed); loading fixes
+must not enable paid generation or show rejected candidates to fill those gaps.

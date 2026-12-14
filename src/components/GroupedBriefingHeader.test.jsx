@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import GroupedBriefingHeader, { BriefingDatePicker } from './GroupedBriefingHeader';
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {jest.useFakeTimers();jest.setSystemTime(new Date('2026-11-03T08:00:00Z'));});
 afterEach(() => { act(() => jest.runOnlyPendingTimers()); jest.useRealTimers(); });
 const finishClose = () => act(() => jest.advanceTimersByTime(300));
 const base = { categories:['World News','Technology'], activeCategory:'World News', period:'Daily', lens:'latest', playbackSpeed:1 };

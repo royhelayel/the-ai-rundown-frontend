@@ -6,7 +6,7 @@ export function validIllustration(a){
  if(a?.type!=='illustration'||!Array.isArray(a.regions)||a.regions.length<1||a.regions.length>5)return false;
  let edge=0;for(const r of [...a.regions].sort((x,y)=>x.top-y.top)){if(!Number.isFinite(r.top)||!Number.isFinite(r.bottom)||!Number.isFinite(r.at)||r.at<0||r.at>1||r.top<0||r.bottom>1||r.bottom<=r.top||Math.abs(r.top-edge)>.002)return false;edge=r.bottom;}return Math.abs(edge-1)<.002;
 }
-const allowed=new Set(['World News','Business']),cache=new Map(),requests=new Map();
+const allowed=new Set(['World News','Technology','Business','Politics','Sports','Entertainment','Science','Health','UAE','KSA','QAT','LEB','AI','Crypto','Football','Basketball']),cache=new Map(),requests=new Map();
 const clean=t=>cleanForTTS(String(t||'')).replace(/\s+/g,' ').trim();
 const key=(category,day,language,text)=>JSON.stringify([category,day,language,clean(text)]);
 export function clearDailyMotionCache(){cache.clear();requests.clear();}
